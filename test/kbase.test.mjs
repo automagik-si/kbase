@@ -186,6 +186,10 @@ test('old addresses move, unknown ones say so, and files stay inside', async () 
   const moved = await fetch(`${base}/omni/cli/instances`, { redirect: 'manual' });
   assert.deepEqual([moved.status, moved.headers.get('location')], [301, '/omni/reconnect']);
   assert.equal((await fetch(`${base}/nope`)).status, 404);
+  for (const path of ['/mikro/quickstart', '/mikro/install-mikro.md', '/t/mikro']) {
+    const gone = await fetch(base + path, { redirect: 'manual' });
+    assert.deepEqual([gone.status, gone.headers.get('location')], [302, '/'], path);
+  }
   for (const path of ['/brand/..%2f..%2fpackage.json', '/%', '/fonts/../../package.json', '/omni/img/../../topics.json']) assert.equal((await fetch(base + path)).status, 404, path);
   assert.match(await (await fetch(`${base}/omni/reconnect.md`)).text(), /^---\ntitle/);
 });

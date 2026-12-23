@@ -9,7 +9,7 @@ asks:
   - "Como descubro onde o agente travou?"
 checked: "2026-12-23 against genie's code at 24c9930dc"
 from: "https://docs.automagik.dev/genie/hacks"
-was: ["genie/hacks"]
+was: ["genie/hacks", "genie/test-a-microagent-prompt"]
 ---
 Look at the install, then at the cards:
 

@@ -30,7 +30,6 @@ Run `genie --help` for the list in your version, and `genie <command> --help` fo
 | `genie wish lint` | Checks the structure of your plans |
 | `genie wish report <runId>` | Shows tokens and time of a workflow run |
 | `genie metrics` | Local timing records, off until you run `genie metrics enable` |
-| `genie mikro` | Runs small single-purpose agents |
 | `genie desktop` | Downloads and opens the Automagik desktop app with Genie |
 | `genie shortcuts` | Installs tmux keyboard shortcuts |
 
