@@ -33,3 +33,5 @@ Common channel types for `--channel`:
 Omni also has adapters for several WhatsApp business providers, including Twilio, Gupshup and Zenvia.
 
 Start here: [install Omni](install-omni.md), then [connect WhatsApp](connect-whatsapp.md) or [connect a bot](connect-telegram-discord-or-slack.md).
+
+Questions or something to show? Join the [Automagik Discord](https://discord.gg/xcW8c7fF3R).

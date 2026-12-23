@@ -52,6 +52,6 @@ Then run the cache checks from [the detection post](check-if-canisterworm-affect
 5. **[Rotate every credential](rotate-credentials-after-canisterworm.md) from a separate trusted machine.**
 6. **Rebuild.** Restore an image or snapshot from before 2026-04-21, or provision a fresh one. Restore your data from backups, not from the infected machine.
 
-The advisory of 2026-04-23 also points to [Aegis](https://github.com/automagik-dev/aegis), a separate scanner and remediation tool. It is not part of Genie, and its current state was not checked for this post.
+The advisory of 2026-04-23 also points to [Aegis](https://github.com/automagik-dev/aegis), a separate scanner and remediation tool. It is not part of Genie, and on 2026-12-23 its repository was archived.
 
 For help, write to the security email in [`SECURITY.md`](https://github.com/automagik-si/genie/blob/main/SECURITY.md).

@@ -37,3 +37,13 @@ omni media download --message <message-id> --output ./file.pdf
 `media list` wants the instance's UUID. Add `--remote-only` to see what is not downloaded yet.
 
 `omni messages get <message-id>` shows one message with its transcription or description.
+
+## Where the files are, and how much room they take
+
+A server started by the `omni` CLI keeps received files under `~/.omni/data/media/<instance-id>/YYYY-MM/<message-id>.<ext>`. `MEDIA_STORAGE_PATH` moves that folder.
+
+No setting deletes old files, so the folder only grows. Check its size:
+
+```bash
+du -sh ~/.omni/data/media
+```

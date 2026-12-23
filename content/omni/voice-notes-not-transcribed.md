@@ -43,3 +43,7 @@ omni logs warn --limit 100
 ```
 
 Messages that arrived before you set the key are not redone on their own. See [transcribe old media](transcribe-old-media.md).
+
+## It worked, then stopped for a few minutes
+
+Omni retries a failing AI provider up to 3 times. After 5 failures within 10 minutes it stops calling that provider for 5 minutes (the circuit is `open`), then sends one test call (`half-open`). If it works, calls resume. Look for `Circuit breaker state change` in `omni logs warn`, fix the key or wait for the provider, then [process what was missed](transcribe-old-media.md).
