@@ -136,7 +136,7 @@ before(async () => {
   mkdirSync(join(root, 'content/omni'), { recursive: true });
   writeFileSync(join(root, 'content/topics.json'), JSON.stringify([{ id: 'omni', name: 'Omni', line: 'Chats', tint: 'cyan' }]));
   git('init', '-q');
-  writeFileSync(join(root, 'content/omni/old.md'), post('was: ["omni/cli/instances"]\n'));
+  writeFileSync(join(root, 'content/omni/old.md'), post('was: ["omni/cli/instances"]\nfrom: "https://docs.automagik.dev/omni/cli/instances"\n'));
   commit('Ana Lima', '7+ana@users.noreply.github.com', 'Write it');
   git('mv', 'content/omni/old.md', 'content/omni/reconnect.md');
   commit('Bo', 'bo@example.com', 'Rename it\n\nCo-authored-by: Caio <9+caio@users.noreply.github.com>');
@@ -192,6 +192,12 @@ test('old addresses move, unknown ones say so, and files stay inside', async () 
   }
   for (const path of ['/brand/..%2f..%2fpackage.json', '/%', '/fonts/../../package.json', '/omni/img/../../topics.json']) assert.equal((await fetch(base + path)).status, 404, path);
   assert.match(await (await fetch(`${base}/omni/reconnect.md`)).text(), /^---\ntitle/);
+  const shown = await (await fetch(`${base}/omni/reconnect`)).text();
+  assert.doesNotMatch(shown, /docs\.automagik\.dev/);
+  for (const [from, to] of [['/omni/cli/instances.md', '/omni/reconnect.md'], ['/llms-full.txt', '/llms.txt']]) {
+    const sent = await fetch(base + from, { redirect: 'manual' });
+    assert.deepEqual([sent.status, sent.headers.get('location')], [301, to], from);
+  }
 });
 
 test('a question cannot write into the page', async () => {

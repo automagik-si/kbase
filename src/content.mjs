@@ -13,6 +13,9 @@ const MAX = 128 * 1024;
 export const KINDS = { how: 'How to', fix: 'Fix', why: 'Explained', look: 'Look it up' };
 const FIELDS = new Set(['title', 'solves', 'kind', 'asks', 'checked', 'from', 'answers', 'was']);
 
+// The first docs site is switched off: a post keeps where it came from in its file, and no page links there.
+const SWITCHED_OFF = /^https:\/\/docs\.automagik\.dev(\/|$)/;
+
 export function parsePost(source, path) {
   const fail = (why) => { throw new Error(`${path}: ${why}`); };
   if (Buffer.byteLength(source) > MAX) fail('longer than 128 KiB');
@@ -35,6 +38,7 @@ export function parsePost(source, path) {
   if (data.checked !== undefined && !/^\d{4}-\d{2}-\d{2}( .{1,80})?$/.test(data.checked)) fail('"checked" is a date, then against what: "2026-12-23 against omni 2.4"');
   if (data.answers !== undefined && !(Number.isSafeInteger(data.answers) && data.answers > 0)) fail('"answers" is a question number');
   if (data.from !== undefined && !/^https:\/\/\S{1,300}$/.test(data.from)) fail('"from" is an https address');
+  if (SWITCHED_OFF.test(data.from)) data.from = undefined;
   const body = source.slice(match[0].length).trim();
   if (!body) fail('has no text');
   if (/^# /m.test(body.replace(/```[\s\S]*?```/g, ''))) fail('the title is in the frontmatter: start headings at ##');
