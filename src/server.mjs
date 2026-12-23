@@ -117,6 +117,7 @@ export class Site {
     if (/^\/(kbase\.(css|js)|genie\.webp|fonts\/[a-zA-Z0-9.-]+)$/.test(path) && this.file(request, response, join(APP, 'public'), path.slice(1))) return;
     if (/^\/[a-z0-9-]+\/img\/[a-z0-9-]+\.(png|webp|jpg|gif)$/.test(path) && this.file(request, response, join(this.root, 'content'), path.slice(1))) return;
     if (path.startsWith('/avatar/')) return this.avatar(request, response, path.slice(8));
+    if (/^\/(t\/)?mikro(\/|$)/.test(path)) return this.send(response, 302, TYPES['.txt'], '', { location: '/' }); // mikro is archived: its old addresses go to the start
 
     const { corpus, views } = this;
     const text = (name, max) => (url.searchParams.get(name) || '').trim().slice(0, max);
