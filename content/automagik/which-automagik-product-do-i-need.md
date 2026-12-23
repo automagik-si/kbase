@@ -23,6 +23,5 @@ Pick the row that matches what you want to do. Each part works on its own.
 | Chat channels connected to agents | Omni | [github.com/automagik-si/omni](https://github.com/automagik-si/omni) |
 | Services on machines you own, with passkey approval | Arca | [What Arca is](../arca/what-is-arca.md) |
 | Token use and cost of coding agents, measured on your computer | usagemeter | Installed by the Herdr pack |
-| Agents that explore large codebases and documents | mikro | [github.com/automagik-si/mikro](https://github.com/automagik-si/mikro) |
 
 Automagik Cloud, the hosted service, is invite-only early access. You cannot sign up for it on your own yet.
