@@ -1,0 +1,15 @@
+name: Ask the people
+description: Ask something no kbase post answers yet. The answer becomes a post.
+labels: [question]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+      description: This is public. Leave out passwords, keys, private addresses and customer names.
+    validations: { required: true }
+  - type: textarea
+    id: tried
+    attributes:
+      label: What happened when you tried?
+      description: The exact error text helps people find this later.

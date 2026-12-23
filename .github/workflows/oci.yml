@@ -1,0 +1,71 @@
+name: oci
+# Pull requests build both platforms and smoke-test the image. dev and v* tags also push it to GHCR, signed.
+# A new post does not need a new image: the running service reads the repository itself.
+on:
+  pull_request:
+    paths: &code [src/**, public/**, docs/brand/**, package*.json, Dockerfile, .dockerignore, .github/workflows/oci.yml]
+  push:
+    branches: [dev]
+    tags: ["v*"]
+    paths: *code
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency:
+  group: oci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  IMAGE: ghcr.io/automagik-si/kbase
+  PLATFORMS: linux/amd64,linux/arm64
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, packages: write, id-token: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Build for the smoke test
+        uses: docker/build-push-action@v6
+        with: { context: ., platforms: linux/amd64, load: true, tags: "kbase:smoke", cache-from: type=gha }
+      - name: Serve on a read-only root as 10001, with the network off
+        run: |
+          set -euo pipefail
+          test "$(docker inspect -f '{{.Config.User}}' kbase:smoke)" = 10001:10001
+          docker run -d --name smoke --read-only --network none -v smoke-data:/data kbase:smoke
+          for try in $(seq 20); do
+            if docker exec smoke wget -qO- http://127.0.0.1:8080/healthz; then ok=1; break; fi; sleep 1
+          done
+          docker logs smoke
+          test "${ok:-0}" = 1
+          docker exec smoke wget -qO- http://127.0.0.1:8080/ | grep -q 'Just ask'
+      - uses: docker/login-action@v3
+        if: github.event_name != 'pull_request'
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          labels: org.opencontainers.image.licenses=Apache-2.0
+          tags: |
+            type=ref,event=branch
+            type=ref,event=tag
+            type=sha,format=long
+      - id: build
+        name: Build both platforms
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: ${{ env.PLATFORMS }}
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - uses: sigstore/cosign-installer@v3
+        if: github.event_name != 'pull_request'
+      - name: Sign the image and print its digest
+        if: github.event_name != 'pull_request'
+        env: { DIGEST: "${{ steps.build.outputs.digest }}" }
+        run: |
+          cosign sign --yes "${IMAGE}@${DIGEST}"
+          echo "\`${IMAGE}@${DIGEST}\`" >> "$GITHUB_STEP_SUMMARY"

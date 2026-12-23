@@ -1,0 +1,8 @@
+[
+  { "id": "automagik", "name": "Automagik", "line": "Your team of AI helpers, on desktop and phone", "tint": "lilac" },
+  { "id": "genie", "name": "Genie", "line": "Skills that plan, build and review with coding agents", "tint": "pink" },
+  { "id": "omni", "name": "Omni", "line": "WhatsApp, Telegram, Slack and more in one place", "tint": "cyan" },
+  { "id": "arca", "name": "Arca", "line": "Run services and machines on servers you own", "tint": "lilac" },
+  { "id": "mikro", "name": "Mikro", "line": "Small agents for cheap, bulk work", "tint": "cyan" },
+  { "id": "kbase", "name": "kbase", "line": "How this place works", "tint": "pink" }
+]
