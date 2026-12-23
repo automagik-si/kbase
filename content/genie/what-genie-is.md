@@ -33,3 +33,5 @@ What stays in your repository:
 No Genie process stays running. Each `genie` command does its work and exits.
 
 Claude Code also runs [saved workflows](saved-workflows.md). Other agents run the same stages by hand.
+
+Questions or something to show? Join the [Automagik Discord](https://discord.gg/xcW8c7fF3R).

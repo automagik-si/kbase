@@ -26,3 +26,5 @@ Start with one of these:
 - [Add the Bot team to the DSH you already use](add-the-bot-team-to-dsh.md)
 
 The desktop app does not run on Windows yet. There is no iPhone app.
+
+Questions or something to show? Join the [Automagik Discord](https://discord.gg/xcW8c7fF3R).

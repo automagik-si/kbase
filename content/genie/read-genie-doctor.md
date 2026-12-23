@@ -28,3 +28,7 @@ Run `genie doctor` inside a git repository. Outside one, the repository checks w
 `--fix-global-db` backs the file up first and drops only those tables.
 
 `genie doctor` never installs or repairs skills, not even with `--fix`. After an update, restart your agent session so it sees new skills.
+
+## Leftover worktrees
+
+Doctor looks for leftover launch worktrees under `<GENIE_HOME>/worktrees`. Set `GENIE_WORKTREES_DIR` to look somewhere else. It does not change where `/wish` puts its worktree.

@@ -44,3 +44,19 @@ omni payloads get <event-id> error
 The stages are `webhook_raw`, `agent_request`, `agent_response`, `channel_send` and `error`.
 
 `dead-letters`, `payloads` and `logs` are hidden from the normal help. `omni --all --help` shows them.
+
+## How much of it is kept
+
+Omni stores all five stages and keeps them 14 days. To see or change that for one event type:
+
+```bash
+omni payloads config
+omni payloads config message.received --retention 7 --store-webhook false
+omni payloads stats
+```
+
+The other switches are `--store-agent-request`, `--store-agent-response`, `--store-channel-send` and `--store-error`. To delete what one event kept:
+
+```bash
+omni payloads delete <event-id> --reason "holds personal data"
+```

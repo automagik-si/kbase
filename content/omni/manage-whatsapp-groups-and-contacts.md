@@ -29,3 +29,15 @@ All commands start with `omni instances` and take the instance ID.
 | Privacy settings | `omni instances privacy <id>` |
 
 A group ID ends in `@g.us`.
+
+## Reject a call
+
+```bash
+omni instances reject-call <id> --call-id <call-id> --from <caller-jid>
+```
+
+Omni publishes no event for a call, so an automation cannot reject one. The server log has a `Call received` line with `callId` and `from`:
+
+```bash
+omni logs info --limit 200
+```

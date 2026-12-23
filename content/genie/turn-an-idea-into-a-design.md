@@ -34,3 +34,13 @@ If you edit `DESIGN.md` after the review, the approval no longer matches and it 
 If you stop a brainstorm, that slug stays stopped. Start again under a new name.
 
 If the decisions are already made, skip this and use `wish`. If something is broken and you do not know why, use `report`.
+
+## What each run ends with
+
+| State | What it means | What to do |
+|---|---|---|
+| `round` | It has questions, or none yet | Answer them, or run it again |
+| `done` | `DESIGN.md` has a verified SHIP | Go on to `wish` |
+| `answered` | You ended it with a verdict and no design | Nothing |
+| `blocked` | Something only you can settle, a BLOCKED review, or your stop | Read the reason |
+| `failed` | An agent it needs returned nothing, or a piece is missing | Read which, then run it again |

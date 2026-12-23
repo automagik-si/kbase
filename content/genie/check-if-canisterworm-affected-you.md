@@ -9,7 +9,6 @@ asks:
   - "Does genie sec scan still exist?"
   - "Como saber se fui infectado pelo CanisterWorm?"
 from: "https://docs.automagik.dev/genie/incident-response/canisterworm"
-was: ["genie/incident-response/canisterworm"]
 ---
 The malicious npm versions were published on 2026-04-21 and 2026-04-22. A `postinstall` script stole local credentials at install time.
 
