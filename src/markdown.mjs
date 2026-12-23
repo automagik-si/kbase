@@ -20,8 +20,24 @@ export function siteLink(href, file) {
 const tags = ['p', 'h2', 'h3', 'h4', 'a', 'strong', 'em', 's', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code', 'hr', 'br',
   'table', 'thead', 'tbody', 'tr', 'th', 'td', 'img', 'div'];
 
-export function render(source, file = 'x/x.md', { ids = true } = {}) {
+/** `cite` lists the posts an answer may name as [1], [2]…: those become links and are added to `used`, others go away. */
+export function render(source, file = 'x/x.md', { ids = true, cite = null, used: named = new Set() } = {}) {
   const md = new MarkdownIt({ html: false, linkify: false, typographer: false });
+  if (cite) {
+    md.inline.ruler.before('link', 'cite', (state, silent) => { // never reached inside code
+      const match = /^\[(\d{1,2})\](?!\()/.exec(state.src.slice(state.pos, state.pos + 5));
+      if (!match) return false;
+      const post = cite[match[1] - 1];
+      if (post && !silent) {
+        named.add(Number(match[1]));
+        state.push('link_open', 'a', 1).attrs = [['href', `/${post}`]];
+        state.push('text', '', 0).content = match[1];
+        state.push('link_close', 'a', -1);
+      }
+      state.pos += match[0].length;
+      return true;
+    });
+  }
   const used = new Set();
   const next = new Map(); // the next number to try for a repeated heading, so many of them stay cheap
   md.renderer.rules.heading_open = (tokens, index, options, _env, self) => {
@@ -58,19 +74,6 @@ export function render(source, file = 'x/x.md', { ids = true } = {}) {
     allowedSchemes: ['http', 'https', 'mailto'],
     allowProtocolRelative: false,
   });
-}
-
-const CODE = /(```[\s\S]*?(?:```|$)|`[^`\n]*`)/;
-
-/** An answer with each [n] made a link to its post, and the numbers it used. Code keeps its brackets. */
-export function cite(text, ids) {
-  const used = new Set();
-  const linked = text.split(CODE).map((part, index) => (index % 2 ? part : part.replace(/\[(\d{1,2})\](?!\()/g, (_, n) => {
-    if (!ids[n - 1]) return '';
-    used.add(Number(n));
-    return `[${n}](/${ids[n - 1]})`;
-  }))).join('');
-  return { linked, used: [...used] };
 }
 
 /** The part of a post shown in the feed: the opening line and the first thing that teaches (steps, code, a table). */

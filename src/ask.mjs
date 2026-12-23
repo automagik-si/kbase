@@ -27,8 +27,8 @@ export class Asker {
   }
 
   /** The question as English search words, since most posts are in English. `sure` is false when the model did not help. */
-  async words(question, signal) {
-    if (/^[\x20-\x7e]*$/.test(question) && !/\b(como|qual|quais|para|minha|meu|não|que|cómo|puedo|mi)\b/i.test(question)) return { words: question, sure: true };
+  async words(question, signal, lost = false) {
+    if (!lost && /^[\x20-\x7e]*$/.test(question) && !/\b(como|qual|quais|para|minha|meu|não|que|cómo|puedo|mi)\b/i.test(question)) return { words: question, sure: true };
     try {
       const response = await this.call({ max_tokens: 60, messages: [
         { role: 'system', content: 'Rewrite the question as up to 10 English search words for software docs. Keep product names and commands. Reply with the words only.' },
@@ -39,28 +39,35 @@ export class Asker {
     return { words: question, sure: false };
   }
 
-  /** The answer's text as it is written. */
-  async* answer(question, hits, signal) {
+  /** The answer's text as it is written. `end.cut` says that it ran into the length limit. */
+  async* answer(question, hits, signal, end = {}) {
     const response = await this.call({ stream: true, max_tokens: 1100, messages: [
       { role: 'system', content: RULES },
       { role: 'user', content: `Posts:\n${context(hits)}\n\nQuestion: ${question}` }] },
     AbortSignal.any([signal, AbortSignal.timeout(90_000)]));
     const decoder = new TextDecoder();
     let rest = '';
+    const read = function* read(lines) {
+      for (const line of lines) {
+        if (!line.startsWith('data:')) continue;
+        const data = line.slice(5).trim();
+        if (data === '[DONE]') { end.done = true; return; }
+        const event = JSON.parse(data);
+        if (event.error) throw new Error('the model reported an error');
+        const choice = event.choices?.[0];
+        if (choice?.finish_reason === 'length') end.cut = true;
+        if (choice?.delta?.content) yield choice.delta.content;
+      }
+    };
     for await (const chunk of response.body) {
       rest += decoder.decode(chunk, { stream: true });
       const lines = rest.split('\n');
       rest = lines.pop();
-      for (const line of lines) {
-        if (!line.startsWith('data:')) continue;
-        const data = line.slice(5).trim();
-        if (data === '[DONE]') return;
-        const event = JSON.parse(data);
-        if (event.error) throw new Error('the model reported an error');
-        const text = event.choices?.[0]?.delta?.content;
-        if (text) yield text;
-      }
+      yield* read(lines);
+      if (end.done) return;
     }
+    yield* read([rest]);
+    if (end.done) return;
     throw new Error('the model stopped in the middle');
   }
 }

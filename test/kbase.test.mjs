@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { load, parseLog, parsePost } from '../src/content.mjs';
-import { cite, preview, render } from '../src/markdown.mjs';
+import { preview, render } from '../src/markdown.mjs';
 import { Questions } from '../src/questions.mjs';
 import { Source } from '../src/source.mjs';
 import { match } from '../src/search.mjs';
@@ -55,9 +55,12 @@ test('thousands of equal headings stay cheap', () => {
 });
 
 test('a citation becomes a link in the text and never inside code', () => {
-  const { linked, used } = cite('Do it [1]. `jq .[0]` and `a[1]`\n```sh\necho ${x[1]}\n```\nNo [7].', ['omni/a']);
-  assert.equal(linked, 'Do it [1](/omni/a). `jq .[0]` and `a[1]`\n```sh\necho ${x[1]}\n```\nNo .');
-  assert.deepEqual(used, [1]);
+  const used = new Set();
+  const html = render('Do it [1]. `jq .[0]` ``a[1]``\n\n```sh\necho ${x[1]}\n```\n\n~~~\nb[1]\n~~~\n\n    c[1]\n\nNo [7]. [1](https://x.example)', 'x/x.md', { ids: false, cite: ['omni/a'], used });
+  assert.match(html, /Do it <a href="\/omni\/a">1<\/a>\./);
+  for (const code of ['jq .[0]', 'a[1]', '${x[1]}', 'b[1]', 'c[1]']) assert.ok(html.includes(code), code);
+  assert.match(html, /No \. <a href="https:\/\/x\.example"/);
+  assert.deepEqual([...used], [1]);
 });
 
 test('half a character cannot break a page', async () => {
@@ -79,7 +82,9 @@ test('the history cannot be forged by a message, and a new file does not inherit
     entry('2', 'Иван', 'i@x', '2026-12-03T00:00:00+09:00', 'write', '', 'A\tcontent/o/old.md'),
   ].join(''), now);
   assert.deepEqual(log.get('content/o/new.md').map((one) => one.sha), ['7', '6', '2']);
-  assert.deepEqual(log.get('content/o/back.md').map((one) => [one.sha, one.at, one.people.length]), [['5', '2026-12-23T12:00:00.000Z', 1]]);
+  assert.deepEqual(log.get('content/o/back.md').map((one) => [one.sha, one.at, one.people.length]), [['5', '1970-01-01T00:00:00.000Z', 1]]);
+  const fixes = parseLog([entry('3', 'Eve', 'e@x', '1990-01-01T00:00:00Z', 'typo', '', 'M\tcontent/o/a.md'), entry('2', 'Ana', 'a@x', '2026-12-01T00:00:00Z', 'write', '', 'A\tcontent/o/a.md')].join(''), now);
+  assert.deepEqual(fixes.get('content/o/a.md').map((one) => one.person.name), ['Eve', 'Ana'], 'an old date does not take a post over');
   assert.notEqual(log.get('content/o/back.md')[0].person.id, log.get('content/o/new.md')[2].person.id);
 });
 
@@ -102,6 +107,21 @@ test('a checkout turns links into files, and recovers from a lock and a broken t
     assert.notEqual(await source.head(), first);
     assert.equal(existsSync(join(source.root, '.git/index.lock')), false);
     await assert.rejects(load(source.root));
+    for (const [n, hurt] of [() => { mkdirSync(join(source.root, '.git/refs/remotes/origin'), { recursive: true }); writeFileSync(join(source.root, '.git/refs/remotes/origin/dev.lock'), ''); }, () => writeFileSync(join(source.root, '.git/config'), ''), () => writeFileSync(join(source.root, '.git/refs/heads/dev'), '')].entries()) {
+      hurt();
+      writeFileSync(join(box, 'origin/n'), String(n)); at('add', '-A'); at('commit', '-qm', `damage ${n}`);
+      await source.update();
+      assert.equal(await source.head(), at('rev-parse', 'HEAD').toString().trim(), `damage ${n}`);
+    }
+    const kept = await source.head();
+    await assert.rejects(new Source({ url: join(box, 'nowhere'), branch: 'dev', data: join(box, 'none') }).update());
+    renameSync(join(box, 'origin'), join(box, 'away'));
+    await assert.rejects(source.update());
+    assert.equal(await source.head(), kept, 'the old checkout stays while the origin is away');
+    renameSync(source.root, join(box, 'data/repo.old'));
+    await assert.rejects(source.update());
+    assert.equal(await source.head(), kept, 'a swap that stopped halfway is undone');
+    renameSync(join(box, 'away'), join(box, 'origin'));
     const running = await start({ port: 0, origin: 'http://kb.example', repo: 'a/b', url: join(box, 'origin'), branch: 'dev', data: join(box, 'data'), every: 0, llm: {}, asksPerHour: 3, asksPerDay: 3 });
     try { assert.ok(running.site.corpus.posts.length > 0, 'the built-in posts are served'); } finally { await running.close(); }
   } finally { rmSync(box, { recursive: true, force: true }); }
@@ -188,8 +208,12 @@ test('a model that fails is a failure, not "nobody knows", and is not kept', asy
     const { text, done } = await ask(question);
     assert.match(text, /event: failed/); assert.equal(done, null);
   }
-  ending = 'data: [DONE]\n\n'; reply = 'Fixed [1].';
-  assert.equal((await ask('whatsapp cut')).done.known, true);
+  ending = 'data: {"choices":[{"delta":{},"finish_reason":"length"}]}\n\ndata: [DONE]\n\n';
+  assert.match((await ask('whatsapp cut')).done.html, /cut short/);
+  ending = 'data: [DONE]'; reply = 'Fixed [1].';
+  assert.match((await ask('whatsapp cut')).done.html, /^<p>Fixed <a [^>]+>1<\/a>\.<\/p>\s*$/, 'nothing cut was kept');
+  ending = 'data: [DONE]\n\n';
+  assert.equal((await ask('onde vejo o celular desligado')).done.known, true, 'a search that finds nothing is translated');
   translate = 500;
   assert.equal((await ask('como faço o celular voltar')).done.known, false);
   translate = 200;
@@ -228,6 +252,8 @@ test('a reader has an hourly limit, one IPv6 network is one reader, and other si
   for (let n = 0; n < 100; n++) site.site.perReader.take('2001:db8:1:2');
   for (const from of ['2001:db8:1:2::9', '2001:0db8:1:2:aaaa:bbbb:cccc:dddd']) assert.equal((await ask('whatsapp four', { 'cf-connecting-ip': from })).status, 429);
   assert.equal((await ask('whatsapp four', { 'cf-connecting-ip': '2001:db8:1:3::9' })).status, 200);
+  for (let n = 0; n < 500; n++) site.site.perNetwork.take('2001:db8:1');
+  assert.equal((await ask('whatsapp six', { 'cf-connecting-ip': '2001:db8:1:4::9' })).status, 429);
   assert.equal((await ask('whatsapp five', { origin: 'null' })).status, 403);
   assert.equal((await ask('whatsapp five', { origin: 'https://evil.example' })).status, 403);
   assert.equal((await ask('whatsapp five', { 'sec-fetch-site': 'cross-site' })).status, 403);

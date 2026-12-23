@@ -21,18 +21,26 @@ export class Source {
   /** The commit the checkout is at; null when every read should look again. */
   async head() { return this.local ? null : (await git(['rev-parse', 'HEAD'], this.root)).stdout.trim(); }
 
-  /** Bring the checkout to the branch's newest commit. A checkout that cannot move is replaced by a new one. */
+  /** Bring the checkout to the branch's newest commit. One that cannot move, whatever broke it, is replaced by a new one;
+   *  until that one is whole, the old one stays. */
   async update() {
     if (this.local) return;
+    const old = join(this.data, 'repo.old');
+    if (!existsSync(this.root) && existsSync(old)) await rename(old, this.root); // stopped in the middle of a swap
     if (existsSync(join(this.root, '.git'))) {
-      await git(['fetch', '--quiet', 'origin', this.branch], this.root);
-      try { await git(['reset', '--quiet', '--hard', 'FETCH_HEAD'], this.root); return; } catch { /* a lock or damage left by a power loss */ }
+      try {
+        await git(['fetch', '--quiet', 'origin', this.branch], this.root);
+        await git(['reset', '--quiet', '--hard', 'FETCH_HEAD'], this.root);
+        return;
+      } catch { /* GitHub is out of reach, and so is a new clone, or a power loss left a lock or damage */ }
     }
     const fresh = join(this.data, 'repo.new');
     await mkdir(this.data, { recursive: true });
     await rm(fresh, { recursive: true, force: true });
     await git(['clone', '--quiet', '--single-branch', '--branch', this.branch, this.url, fresh], this.data);
-    await rm(this.root, { recursive: true, force: true });
+    await rm(old, { recursive: true, force: true });
+    if (existsSync(this.root)) await rename(this.root, old);
     await rename(fresh, this.root);
+    await rm(old, { recursive: true, force: true });
   }
 }

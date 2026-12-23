@@ -43,7 +43,7 @@ export function parsePost(source, path) {
 }
 
 // Fields end in NUL, which no commit can contain.
-const LOG = ['log', '--no-merges', '-M', '--name-status', '--format=%x00%H%x00%an%x00%ae%x00%aI%x00%s%x00%(trailers:key=Co-authored-by,valueonly,unfold,separator=%x1d)%x00', '--', 'content'];
+const LOG = ['log', '--no-merges', '--topo-order', '-M', '--name-status', '--format=%x00%H%x00%an%x00%ae%x00%aI%x00%s%x00%(trailers:key=Co-authored-by,valueonly,unfold,separator=%x1d)%x00', '--', 'content'];
 
 // A GitHub no-reply address names the account. Any other address is never shown, and its owner goes by the name they
 // gave; "_" keeps that name apart from every GitHub login.
@@ -63,7 +63,8 @@ export function parseLog(text, now = Date.now()) {
     const [sha, name, email, date, subject, trailers, files] = fields.slice(at, at + 7);
     const others = trailers.split('\x1d').map((one) => /^([^<>]+) <([^<>\s]+)>$/.exec(one.trim())).filter(Boolean).slice(0, 10);
     const people = [person(name, email), ...others.map((one) => person(one[1], one[2]))];
-    const revision = { sha, at: new Date(Math.min(Date.parse(date) || 0, now)).toISOString(), subject, person: people[0], people };
+    const when = Date.parse(date) || 0; // the committer's own clock: a date in the future counts as none
+    const revision = { n: at, sha, at: new Date(when > now + 864e5 ? 0 : Math.min(when, now)).toISOString(), subject, person: people[0], people };
     for (const line of files.split('\n').filter(Boolean)) {
       const [state, first, second] = line.split('\t');
       const path = second || first;
@@ -76,7 +77,7 @@ export function parseLog(text, now = Date.now()) {
       if (/^[ADR]/.test(state)) today.set(path, null);
     }
   }
-  for (const list of revisions.values()) list.sort((a, b) => b.at.localeCompare(a.at));
+  for (const list of revisions.values()) list.sort((a, b) => a.n - b.n); // the order of the history, not of the dates
   return revisions;
 }
 

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { Asker } from './ask.mjs';
 import { config as settings } from './config.mjs';
 import { load } from './content.mjs';
-import { cite, render } from './markdown.mjs';
+import { render } from './markdown.mjs';
 import { Questions } from './questions.mjs';
 import { Search } from './search.mjs';
 import { Source } from './source.mjs';
@@ -28,7 +28,7 @@ const SAFE = {
 export class Site {
   constructor(config, { asker = new Asker(config.llm), questions = new Questions(config.repo), store = new Store(config.data) } = {}) {
     Object.assign(this, { config, asker, questions, store, source: new Source(config), corpus: null, helped: store.helped(),
-      perReader: new Limit(config.asksPerHour, 36e5), marks: new Limit(60, 36e5), previews: new Limit(1200, 36e5), faces: new Limit(300, 36e5), answers: new Map(), busy: 0 });
+      perReader: new Limit(config.asksPerHour, 36e5), perNetwork: new Limit(config.asksPerHour * 5, 36e5), marks: new Limit(60, 36e5), previews: new Limit(1200, 36e5), faces: new Limit(300, 36e5), answers: new Map(), busy: 0 });
     this.stamp = createHash('sha256').update(readFileSync(join(APP, 'public/kbase.css'))).update(readFileSync(join(APP, 'public/kbase.js'))).digest('hex').slice(0, 10);
     this.views = new Views(this);
   }
@@ -185,7 +185,8 @@ export class Site {
     const key = `${commit}\n${about}\n${question.toLowerCase().replace(/\s+/g, ' ')}`;
     const kept = this.answers.get(key);
     if (!kept) {
-      if (!this.perReader.take(this.who(request))) throw Object.assign(new Error('You asked a lot this hour. The posts below still work, and you can ask again soon.'), { status: 429 });
+      const who = this.who(request); // an IPv6 provider may hand one line many /64s: its /48 has a limit too
+      if (!this.perReader.take(who) || (who.includes(':') && !this.perNetwork.take(who.split(':').slice(0, 3).join(':')))) throw Object.assign(new Error('You asked a lot this hour. The posts below still work, and you can ask again soon.'), { status: 429 });
       if (this.busy >= 8) throw Object.assign(new Error('Many people are asking right now. Try again in a moment.'), { status: 503 });
       if (!this.store.spend(this.config.asksPerDay)) throw Object.assign(new Error('Today\u2019s answers are used up. The posts below still work.'), { status: 503 });
     }
@@ -196,20 +197,23 @@ export class Site {
     response.on('close', () => stop.abort());
     this.busy++;
     try {
-      const { words, sure } = await this.asker.words(question, stop.signal);
+      const { words, sure } = await this.asker.words(question, stop.signal, !this.hits(question, about).length);
       const hits = this.hits(words, about);
       let text = '';
       let sent = 0;
-      for await (const part of hits.length ? this.asker.answer(question, hits, stop.signal) : []) {
+      const end = {};
+      for await (const part of hits.length ? this.asker.answer(question, hits, stop.signal, end) : []) {
         text += part;
         if (text.length > 24_000) break;
         if (!'NOBODY_KNOWS'.startsWith(text.trim().slice(0, 12))) { event('text', text.slice(sent)); sent = text.length; }
       }
       if (hits.length && !text.trim()) throw new Error('the model said nothing');
       const known = hits.length > 0 && !text.includes('NOBODY_KNOWS');
-      const { linked, used } = cite(text, hits.map((hit) => hit.post.id));
-      const done = { known, html: known ? render(linked, 'x/x.md', { ids: false }) : '', used: known ? used.map((n) => ({ n, id: hits[n - 1].post.id, title: hits[n - 1].post.title })) : [] };
-      if (sure && this.corpus.commit === commit && this.answers.size < 500) this.answers.set(key, done);
+      if (end.cut) text += `${(text.match(/^\s*(```|~~~)/gm) || []).length % 2 ? '\n```' : ''}\n\nThis answer was cut short. The posts have the rest.`;
+      const used = new Set();
+      const html = known ? render(text, 'x/x.md', { ids: false, cite: hits.map((hit) => hit.post.id), used }) : '';
+      const done = { known, html, used: [...used].map((n) => ({ n, id: hits[n - 1].post.id, title: hits[n - 1].post.title })) };
+      if (sure && !end.cut && this.corpus.commit === commit && this.answers.size < 500) this.answers.set(key, done);
       event('done', done);
     } catch (error) {
       if (!stop.signal.aborted) { console.error('kbase: answer failed:', error.message); event('failed', { why: 'The answer broke off. The posts below still work.' }); }
