@@ -118,6 +118,9 @@ export class Site {
     if (/^\/[a-z0-9-]+\/img\/[a-z0-9-]+\.(png|webp|jpg|gif)$/.test(path) && this.file(request, response, join(this.root, 'content'), path.slice(1))) return;
     if (path.startsWith('/avatar/')) return this.avatar(request, response, path.slice(8));
     if (/^\/(t\/)?mikro(\/|$)/.test(path)) return this.send(response, 302, TYPES['.txt'], '', { location: '/' }); // mikro is archived: its old addresses go to the start
+    if (path === '/llms-full.txt') return this.send(response, 301, TYPES['.txt'], '', { location: '/llms.txt' }); // the first docs site had one
+    const raw = path.endsWith('.md') && this.corpus.moved.get(path.slice(1, -3)); // its Markdown addresses go to the new Markdown
+    if (raw && !this.corpus.byId.has(path.slice(1, -3))) return this.send(response, 301, TYPES['.txt'], '', { location: `/${raw}.md` });
 
     const { corpus, views } = this;
     const text = (name, max) => (url.searchParams.get(name) || '').trim().slice(0, max);
