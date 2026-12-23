@@ -11,7 +11,7 @@ asks:
 Save your work first. Then, on **Workspace**, find your machine under **Serviços** and choose **Reiniciar** (restart).
 
 1. The **Aprovações** tab opens with the request. The sentence is in English. Check the action and the machine name.
-2. Choose **Confirmar com Automagik ID** and use your passkey. If the button says **Confirmar com Passkey**, use that.
+2. Choose **Confirmar com Automagik ID** and use your passkey, not Google. If the button says **Confirmar com Passkey**, use that.
 3. Back in Arca, you should see **Aprovação registrada** (approval recorded).
 4. Open **Workspace** and check that the card says **Rodando** (running).
 
