@@ -170,6 +170,18 @@ test('the history says who wrote a post, through a rename', async () => {
   assert.deepEqual(await (await fetch(`${base}/healthz`)).json().then(({ ok, posts, skipped }) => ({ ok, posts, skipped })), { ok: true, posts: 1, skipped: 1 });
 });
 
+test('a fix with an old date does not make a post old', async () => {
+  const box = mkdtempSync(join(tmpdir(), 'kbase-'));
+  const save = (body, date) => { writeFileSync(join(box, 'content/omni/a.md'), post('', body)); execFileSync('git', ['-C', box, 'add', '-A']); execFileSync('git', ['-C', box, '-c', 'user.name=A', '-c', 'user.email=a@x', 'commit', '-qm', body, '--date', date]); };
+  try {
+    mkdirSync(join(box, 'content/omni'), { recursive: true });
+    writeFileSync(join(box, 'content/topics.json'), JSON.stringify([{ id: 'omni', name: 'Omni', line: 'x' }]));
+    execFileSync('git', ['init', '-q', box]);
+    save('one', '2026-12-01T00:00:00Z'); save('two', '1990-01-01T00:00:00Z');
+    assert.equal((await load(box)).posts[0].at, '2026-12-01T00:00:00.000Z');
+  } finally { rmSync(box, { recursive: true, force: true }); }
+});
+
 test('old addresses move, unknown ones say so, and files stay inside', async () => {
   const moved = await fetch(`${base}/omni/cli/instances`, { redirect: 'manual' });
   assert.deepEqual([moved.status, moved.headers.get('location')], [301, '/omni/reconnect']);
@@ -209,7 +221,8 @@ test('a model that fails is a failure, not "nobody knows", and is not kept', asy
     assert.match(text, /event: failed/); assert.equal(done, null);
   }
   ending = 'data: {"choices":[{"delta":{},"finish_reason":"length"}]}\n\ndata: [DONE]\n\n';
-  assert.match((await ask('whatsapp cut')).done.html, /cut short/);
+  reply = '```sh\nomni do';
+  assert.match((await ask('whatsapp cut')).done.html, /<\/code><\/pre>\s*<p>This answer was cut short/);
   ending = 'data: [DONE]'; reply = 'Fixed [1].';
   assert.match((await ask('whatsapp cut')).done.html, /^<p>Fixed <a [^>]+>1<\/a>\.<\/p>\s*$/, 'nothing cut was kept');
   ending = 'data: [DONE]\n\n';
@@ -254,6 +267,8 @@ test('a reader has an hourly limit, one IPv6 network is one reader, and other si
   assert.equal((await ask('whatsapp four', { 'cf-connecting-ip': '2001:db8:1:3::9' })).status, 200);
   for (let n = 0; n < 500; n++) site.site.perNetwork.take('2001:db8:1');
   assert.equal((await ask('whatsapp six', { 'cf-connecting-ip': '2001:db8:1:4::9' })).status, 429);
+  for (let n = 0; n < 1000; n++) site.site.perDay.take('192.0.2.7');
+  assert.equal((await ask('whatsapp seven', { 'cf-connecting-ip': '192.0.2.7' })).status, 429);
   assert.equal((await ask('whatsapp five', { origin: 'null' })).status, 403);
   assert.equal((await ask('whatsapp five', { origin: 'https://evil.example' })).status, 403);
   assert.equal((await ask('whatsapp five', { 'sec-fetch-site': 'cross-site' })).status, 403);

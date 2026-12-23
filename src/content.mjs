@@ -103,7 +103,7 @@ export async function load(root) {
   const people = new Map();
   for (const post of posts) {
     post.revisions = revisions.get(`content/${post.path}`) || [];
-    post.at = post.revisions[0]?.at || null;
+    post.at = post.revisions.map((revision) => revision.at).sort().at(-1) || null;
     post.first = post.revisions.at(-1)?.at || null;
     post.people = [];
     for (const one of [...post.revisions].reverse().flatMap((revision) => revision.people)) {

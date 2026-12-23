@@ -28,7 +28,7 @@ const SAFE = {
 export class Site {
   constructor(config, { asker = new Asker(config.llm), questions = new Questions(config.repo), store = new Store(config.data) } = {}) {
     Object.assign(this, { config, asker, questions, store, source: new Source(config), corpus: null, helped: store.helped(),
-      perReader: new Limit(config.asksPerHour, 36e5), perNetwork: new Limit(config.asksPerHour * 5, 36e5), marks: new Limit(60, 36e5), previews: new Limit(1200, 36e5), faces: new Limit(300, 36e5), answers: new Map(), busy: 0 });
+      perReader: new Limit(config.asksPerHour, 36e5), perNetwork: new Limit(config.asksPerHour * 5, 36e5), perDay: new Limit(config.asksPerHour * 10, 864e5), marks: new Limit(60, 36e5), previews: new Limit(1200, 36e5), faces: new Limit(300, 36e5), answers: new Map(), busy: 0 });
     this.stamp = createHash('sha256').update(readFileSync(join(APP, 'public/kbase.css'))).update(readFileSync(join(APP, 'public/kbase.js'))).digest('hex').slice(0, 10);
     this.views = new Views(this);
   }
@@ -186,7 +186,7 @@ export class Site {
     const kept = this.answers.get(key);
     if (!kept) {
       const who = this.who(request); // an IPv6 provider may hand one line many /64s: its /48 has a limit too
-      if (!this.perReader.take(who) || (who.includes(':') && !this.perNetwork.take(who.split(':').slice(0, 3).join(':')))) throw Object.assign(new Error('You asked a lot this hour. The posts below still work, and you can ask again soon.'), { status: 429 });
+      if (!this.perReader.take(who) || (who.includes(':') && !this.perNetwork.take(who.split(':').slice(0, 3).join(':'))) || !this.perDay.take(who.includes(':') ? who.split(':').slice(0, 3).join(':') : who)) throw Object.assign(new Error('You asked a lot. The posts below still work, and you can ask again later.'), { status: 429 });
       if (this.busy >= 8) throw Object.assign(new Error('Many people are asking right now. Try again in a moment.'), { status: 503 });
       if (!this.store.spend(this.config.asksPerDay)) throw Object.assign(new Error('Today\u2019s answers are used up. The posts below still work.'), { status: 503 });
     }
@@ -209,9 +209,8 @@ export class Site {
       }
       if (hits.length && !text.trim()) throw new Error('the model said nothing');
       const known = hits.length > 0 && !text.includes('NOBODY_KNOWS');
-      if (end.cut) text += `${(text.match(/^\s*(```|~~~)/gm) || []).length % 2 ? '\n```' : ''}\n\nThis answer was cut short. The posts have the rest.`;
       const used = new Set();
-      const html = known ? render(text, 'x/x.md', { ids: false, cite: hits.map((hit) => hit.post.id), used }) : '';
+      const html = known ? render(text, 'x/x.md', { ids: false, cite: hits.map((hit) => hit.post.id), used }) + (end.cut ? '<p>This answer was cut short. The posts have the rest.</p>' : '') : '';
       const done = { known, html, used: [...used].map((n) => ({ n, id: hits[n - 1].post.id, title: hits[n - 1].post.title })) };
       if (sure && !end.cut && this.corpus.commit === commit && this.answers.size < 500) this.answers.set(key, done);
       event('done', done);
