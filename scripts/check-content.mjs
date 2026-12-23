@@ -1,5 +1,5 @@
 // CI's look at the posts: every file parses, every link inside kbase leads somewhere, nothing private slipped in.
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { load } from '../src/content.mjs';
 import { render } from '../src/markdown.mjs';
@@ -7,6 +7,7 @@ import { render } from '../src/markdown.mjs';
 const root = process.argv[2] || '.';
 const corpus = await load(root);
 const problems = [...corpus.problems];
+for (const entry of readdirSync(join(root, 'content'), { recursive: true, withFileTypes: true })) if (entry.isSymbolicLink()) problems.push(`${join(entry.parentPath, entry.name)}: links to other files are not allowed`);
 const PRIVATE = [[/\b(?:10|192\.168|172\.(?:1[6-9]|2\d|3[01])|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7]))(?:\.\d{1,3}){2,3}\b/, 'a private address'],
   [/\/home\/(?!you\b|user\b|me\b)[a-z][\w-]+/, 'a home folder'], [/\b(?:sk-(?!fake|example|your)[\w-]{16,}|gh[pousr]_\w{20,}|xox[abp]-[\w-]{10,}|AKIA[0-9A-Z]{16})/, 'something like a key'],
   [/-----BEGIN [A-Z ]*PRIVATE KEY/, 'a private key'], [/\b(?:khal|namastex)\b/i, 'a company name']];

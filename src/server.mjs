@@ -2,12 +2,14 @@ import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createHash, randomBytes } from 'node:crypto';
 import http from 'node:http';
+import { isIPv6 } from 'node:net';
 import { dirname, extname, join, normalize } from 'node:path';
+import { pipeline } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { Asker } from './ask.mjs';
 import { config as settings } from './config.mjs';
 import { load } from './content.mjs';
-import { render } from './markdown.mjs';
+import { cite, render } from './markdown.mjs';
 import { Questions } from './questions.mjs';
 import { Search } from './search.mjs';
 import { Source } from './source.mjs';
@@ -26,28 +28,32 @@ const SAFE = {
 export class Site {
   constructor(config, { asker = new Asker(config.llm), questions = new Questions(config.repo), store = new Store(config.data) } = {}) {
     Object.assign(this, { config, asker, questions, store, source: new Source(config), corpus: null, helped: store.helped(),
-      perReader: new Limit(config.asksPerHour, 36e5), marks: new Limit(60, 36e5), faces: new Limit(300, 36e5), answers: new Map(), busy: 0 });
+      perReader: new Limit(config.asksPerHour, 36e5), marks: new Limit(60, 36e5), previews: new Limit(1200, 36e5), faces: new Limit(300, 36e5), answers: new Map(), busy: 0 });
     this.stamp = createHash('sha256').update(readFileSync(join(APP, 'public/kbase.css'))).update(readFileSync(join(APP, 'public/kbase.js'))).digest('hex').slice(0, 10);
     this.views = new Views(this);
   }
 
   async refresh() {
-    let changed = false;
     let offline = null;
-    try { changed = await this.source.update(); } catch (error) { offline = error; if (this.corpus) throw error; }
-    if (!changed && this.corpus) return;
-    // GitHub out of reach at the start: the last checkout, or else the posts that came with the image.
-    this.root = offline && !existsSync(join(this.source.root, 'content')) ? APP : this.source.root;
-    if (offline) console.error(`kbase: reading ${this.root === APP ? 'the built-in posts' : 'the last checkout'}: ${offline.message.split('\n')[0]}`);
-    const corpus = await load(this.root);
+    try { await this.source.update(); } catch (error) { offline = error; }
+    const head = await this.source.head().catch(() => null);
+    if (this.corpus && head && head === this.corpus.commit) { if (offline) throw offline; return; }
+    let corpus = null;
+    let root = this.source.root;
+    try { corpus = await load(root); } catch (error) { offline ||= error; }
+    if (!corpus?.posts.length) {
+      if (this.corpus) throw offline || new Error('the new commit has no readable post; keeping the last one');
+      corpus = await load(root = APP); // nothing to read yet: the posts that came with the image
+      corpus.commit = 'built-in';
+    }
     for (const problem of corpus.problems) console.error(`kbase: skipped ${problem}`);
-    if (!corpus.posts.length && this.corpus) throw new Error('the new commit has no readable post; keeping the last one');
     const old = this.search;
     this.search = new Search(corpus);
-    this.corpus = corpus;
+    Object.assign(this, { corpus, root });
     this.answers.clear();
     old?.close();
     console.log(`kbase: ${corpus.posts.length} posts at ${corpus.commit.slice(0, 12)}`);
+    if (offline) throw offline;
   }
 
   near(post) { return this.search.search(`${post.title} ${post.asks[0]}`, { limit: 5 }).map((hit) => hit.post).filter((other) => other !== post).slice(0, 4); }
@@ -77,20 +83,31 @@ export class Site {
 
   file(request, response, root, name, headers = {}) {
     const path = normalize(join(root, name));
-    if (!path.startsWith(root + '/') || name.includes('\0') || name.split('/').some((part) => part.startsWith('.')) || !TYPES[extname(path)] || !existsSync(path)) return false;
-    const { size, mtimeMs } = statSync(path);
+    if (!path.startsWith(root + '/') || name.includes('\0') || name.split('/').some((part) => part.startsWith('.')) || !TYPES[extname(path)]) return false;
+    const found = statSync(path, { throwIfNoEntry: false });
+    if (!found?.isFile()) return false;
+    const { size, mtimeMs } = found;
     const etag = `"${size.toString(36)}-${Math.floor(mtimeMs).toString(36)}"`;
     if (request.headers['if-none-match'] === etag) { response.writeHead(304, { etag }); response.end(); return true; }
     response.writeHead(200, { ...SAFE, 'content-type': TYPES[extname(path)], 'content-length': size, etag, 'cache-control': 'public, max-age=3600', ...headers });
-    if (request.method === 'HEAD') response.end(); else createReadStream(path).pipe(response);
+    if (request.method === 'HEAD') response.end(); else pipeline(createReadStream(path), response, () => {}); // closes the file when the reader leaves early
     return true;
   }
 
   // The proxy in front (Cloudflare, then Arca's router) names the reader; without one it is the socket.
-  who(request) { return String(request.headers['cf-connecting-ip'] || request.socket.remoteAddress || '').slice(0, 64); }
+  who(request) {
+    const address = String(request.headers['cf-connecting-ip'] || request.socket.remoteAddress || '').slice(0, 64);
+    if (!isIPv6(address) || address.includes('.')) return address;
+    const [head, tail = ''] = address.toLowerCase().split('::'); // a home or phone line holds a whole /64
+    const start = head ? head.split(':') : [];
+    const end = tail ? tail.split(':') : [];
+    const all = address.includes('::') ? [...start, ...Array(8 - start.length - end.length).fill('0'), ...end] : start;
+    return all.slice(0, 4).map((part) => part.replace(/^0+(?=.)/, '')).join(':');
+  }
 
   async route(request, response) {
-    const url = new URL(request.url, 'http://kbase');
+    const url = URL.parse(request.url, 'http://kbase');
+    if (!url) throw Object.assign(new Error('That is not an address here.'), { status: 400 });
     const path = url.pathname;
     if (path === '/healthz') return this.send(response, this.corpus ? 200 : 503, 'application/json', JSON.stringify({ ok: Boolean(this.corpus), commit: this.corpus?.commit, posts: this.corpus?.posts.length, skipped: this.corpus?.problems.length, answers: this.asker.ready }));
     if (!this.corpus) return this.send(response, 503, 'text/plain; charset=utf-8', 'kbase is loading its posts. Try again in a few seconds.', { 'retry-after': '5' });
@@ -140,8 +157,9 @@ export class Site {
   async post(request, response, path) {
     // A page of another site cannot send this: browsers name the origin on every POST.
     const from = request.headers.origin;
-    if (request.headers['sec-fetch-site'] ? request.headers['sec-fetch-site'] !== 'same-origin' : from && new URL(from).host !== request.headers.host) throw Object.assign(new Error('Open this from kbase itself.'), { status: 403 });
+    if (request.headers['sec-fetch-site'] ? request.headers['sec-fetch-site'] !== 'same-origin' : from && URL.parse(from)?.host !== request.headers.host) throw Object.assign(new Error('Open this from kbase itself.'), { status: 403 });
     const body = await json(request, path === '/api/preview' ? 140_000 : 4000);
+    if (path === '/api/preview' && !this.previews.take(this.who(request))) throw Object.assign(new Error('That is a lot of previews. Try again later.'), { status: 429 });
     if (path === '/api/preview') return this.send(response, 200, 'text/html; charset=utf-8', render(string(body.body, 128 * 1024), `${string(body.topic, 40) || 'x'}/x.md`));
     if (path === '/api/helped') {
       const post = this.corpus.byId.get(string(body.post, 160));
@@ -178,19 +196,20 @@ export class Site {
     response.on('close', () => stop.abort());
     this.busy++;
     try {
-      const hits = this.hits(await this.asker.words(question, stop.signal), about);
+      const { words, sure } = await this.asker.words(question, stop.signal);
+      const hits = this.hits(words, about);
       let text = '';
       let sent = 0;
-      for await (const part of hits.length ? this.asker.answer(question, hits, string(body.before, 400), stop.signal) : []) {
+      for await (const part of hits.length ? this.asker.answer(question, hits, stop.signal) : []) {
         text += part;
         if (text.length > 24_000) break;
         if (!'NOBODY_KNOWS'.startsWith(text.trim().slice(0, 12))) { event('text', text.slice(sent)); sent = text.length; }
       }
-      const known = Boolean(text.trim()) && !text.includes('NOBODY_KNOWS');
-      const used = [...new Set([...text.matchAll(/\[(\d{1,2})\]/g)].map((one) => Number(one[1])))].filter((n) => hits[n - 1]);
-      const linked = text.replace(/\[(\d{1,2})\](?!\()/g, (whole, n) => (hits[n - 1] ? `[${n}](/${hits[n - 1].post.id})` : ''));
-      const done = { known, html: known ? render(linked, 'x/x.md', { ids: false }) : '', used: used.map((n) => ({ n, id: hits[n - 1].post.id, title: hits[n - 1].post.title })) };
-      if (this.corpus.commit === commit && this.answers.size < 500) this.answers.set(key, done);
+      if (hits.length && !text.trim()) throw new Error('the model said nothing');
+      const known = hits.length > 0 && !text.includes('NOBODY_KNOWS');
+      const { linked, used } = cite(text, hits.map((hit) => hit.post.id));
+      const done = { known, html: known ? render(linked, 'x/x.md', { ids: false }) : '', used: known ? used.map((n) => ({ n, id: hits[n - 1].post.id, title: hits[n - 1].post.title })) : [] };
+      if (sure && this.corpus.commit === commit && this.answers.size < 500) this.answers.set(key, done);
       event('done', done);
     } catch (error) {
       if (!stop.signal.aborted) { console.error('kbase: answer failed:', error.message); event('failed', { why: 'The answer broke off. The posts below still work.' }); }
@@ -240,12 +259,12 @@ export async function start(config = settings, parts) {
   const server = http.createServer({ requestTimeout: 30_000 }, site.handler());
   await new Promise((resolve) => server.listen(config.port, resolve));
   const timers = [];
-  const loop = async (work, every, name) => {
+  const loop = async (work, every, name, retry = every) => {
     let next = every;
-    try { await work(); } catch (error) { console.error(`kbase: ${name}:`, error.message); next = Math.min(every, 15_000); }
-    if (every && !site.closed) timers[name] = setTimeout(() => loop(work, every, name), next);
+    try { await work(); } catch (error) { console.error(`kbase: ${name}:`, error.message.split('\n')[0]); next = Math.min(every, retry); }
+    if (every && !site.closed) timers[name] = setTimeout(() => loop(work, every, name, retry), next);
   };
-  await loop(() => site.refresh(), config.every, 'posts');
+  await loop(() => site.refresh(), config.every, 'posts', 15_000);
   if (config.every) loop(() => site.questions.update(), 5 * 60_000, 'questions');
   const close = async () => { site.closed = true; for (const name of ['posts', 'questions']) clearTimeout(timers[name]); server.closeAllConnections(); await new Promise((resolve) => server.close(resolve)); site.search?.close(); site.store.close(); };
   return { site, server, close, port: server.address().port };

@@ -10,7 +10,7 @@ export class Questions {
     if (response.status === 304) return;
     if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
     this.open = (await response.json()).filter((issue) => !issue.pull_request).map((issue) => ({ number: issue.number,
-      title: String(issue.title).slice(0, 200), url: `https://github.com/${this.repo}/issues/${issue.number}`, at: issue.created_at,
+      title: String(issue.title).slice(0, 200).toWellFormed(), url: `https://github.com/${this.repo}/issues/${issue.number}`, at: issue.created_at,
       comments: issue.comments, too: issue.reactions?.['+1'] || 0, person: { id: String(issue.user?.login || 'ghost').toLowerCase(), name: issue.user?.login || 'ghost', login: issue.user?.login || null } }));
     this.etag = response.headers.get('etag');
     this.at = Date.now();

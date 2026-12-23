@@ -57,7 +57,7 @@ export class Views {
   card(post) {
     const { text, more } = preview(post.body);
     const topic = this.topic(post.topic);
-    return `<article class="post" data-topic="${esc(post.topic)}"><header class="by">${faces(post.people)}<p>${post.people.length ? names(post.people) : 'Someone'}<span>${time(post.at)} · <a href="/t/${esc(topic.id)}">${esc(topic.name)}</a></span></p>
+    return `<article class="post" data-topic="${esc(post.topic)}"><header class="by">${faces(post.people)}<p>${post.people.length ? names(post.people) : 'Someone'}<span>${time(post.at)} · <a href="/t/${esc(topic.id)}">${esc(topic.name)}</a>${post.from ? ' · distilled from the earlier docs' : ''}</span></p>
 <span class="kind">${KINDS[post.kind]}</span></header>
 <h2><a href="/${esc(post.id)}">${esc(post.title)}</a></h2><p class="solves">${esc(post.solves)}</p>
 <div class="prose">${render(text, post.path, { ids: false })}</div>${more ? `<p class="rest"><a href="/${esc(post.id)}">Read the whole post</a></p>` : ''}${this.actions(post)}</article>`;
@@ -121,9 +121,9 @@ ${post.revisions.length ? `<details class="past"><summary>How this post changed<
   answer({ q, about, hits, ready }) {
     const issue = `https://github.com/${this.site.config.repo}/issues/new?${new URLSearchParams({ template: 'question.yml', title: q })}`;
     return this.layout({ title: `${q || 'Ask'} · Automagik kbase`, description: 'An answer from kbase posts.', robots: 'noindex', main: 'asking', body: `<div class="wrap read">
-<h1 class="asked">${esc(q || 'Ask anything')}</h1>${q ? `<section class="reply" ${ready && hits.length ? `data-ask="${esc(q)}" data-about="${esc(about)}"` : ''} aria-live="polite"><img src="/brand/genie/genie-avatar-256.webp" width="56" height="56" alt=""><div class="prose"><p>${
-      hits.length ? (ready ? 'Reading the posts…' : 'These posts are the closest to your question.') : 'Nobody has written about this yet.'}</p></div></section>
-<section class="unknown"${hits.length ? ' hidden' : ''}><h2>Be the reason it gets written</h2><p>Post your question in public. When someone answers, the answer becomes a post here.</p><a class="button primary" href="${esc(issue)}">Ask the people</a></section>
+<h1 class="asked">${esc(q || 'Ask anything')}</h1>${q ? `<section class="reply" ${ready ? `data-ask="${esc(q)}" data-about="${esc(about)}"` : ''} aria-live="polite"><img src="/brand/genie/genie-avatar-256.webp" width="56" height="56" alt=""><div class="prose"><p>${
+      ready ? 'Reading the posts…' : hits.length ? 'These posts are the closest to your question.' : 'Nobody has written about this yet.'}</p></div></section>
+<section class="unknown"${ready || hits.length ? ' hidden' : ''}><h2>Be the reason it gets written</h2><p>Post your question in public. When someone answers, the answer becomes a post here.</p><a class="button primary" href="${esc(issue)}">Ask the people</a></section>
 ${hits.length ? `<section class="near"><h2>Posts about this</h2><ol class="sources">${hits.map(({ post }) => `<li><a href="/${esc(post.id)}">${esc(post.title)}</a><small>${esc(post.solves)}</small><span class="by">${faces(post.people)}${post.people.length ? names(post.people) : ''}</span></li>`).join('')}</ol>
 <p class="missed">Not what you meant? <a href="${esc(issue)}">Ask the people</a></p></section>` : ''}` : ''}
 <section class="kb-more"><h2>${q ? 'Ask something else' : 'What do you want to know?'}</h2>${this.ask({ about, label: 'Ask anything about Automagik' })}</section></div>` });

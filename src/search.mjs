@@ -20,8 +20,17 @@ const STOP = new Set(('a an the is are was be do does did how what why when wher
   'for with and or not from by at as this that there o os as um uma de do da dos das em no na e ou que como por para com meu minha eu voce qual quais se ' +
   'el la los las un una y en con mi es son como que').split(' '));
 
+const wordsOf = (text) => text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/[a-z0-9_]{2,}/g) || [];
+
+/** How alike two questions are, 0 to 1. Small words count here: they tell "what is arca" from "install arca". */
+function alike(a, b) {
+  const [one, two] = [new Set(a), new Set(b)];
+  const both = [...one].filter((word) => two.has(word)).length;
+  return both ? both / (one.size + two.size - both) : 0;
+}
+
 export function match(query) {
-  const words = (query.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/[a-z0-9_]{2,}/g) || []);
+  const words = wordsOf(query);
   const useful = words.filter((word) => !STOP.has(word));
   return [...new Set(useful.length ? useful : words)].slice(0, 24).map((word) => `"${word}"${word.length > 3 ? '*' : ''}`).join(' OR ');
 }
@@ -38,7 +47,7 @@ export class Search {
       this.parts.set(post.id, list);
       list.forEach((part, n) => add.run(post.id, n, `${post.title} ${post.topic}`, `${post.solves} ${post.asks.join(' ')}`, part.heading, part.text));
     }
-    this.find = this.db.prepare('SELECT id, n, bm25(part, 0, 0, 6, 5, 3, 1) AS rank FROM part WHERE part MATCH ? ORDER BY rank LIMIT 40');
+    this.find = this.db.prepare('SELECT id, n, bm25(part, 0, 0, 6, 5, 3, 1) AS rank FROM part WHERE part MATCH ? ORDER BY rank LIMIT 80');
   }
 
   /** The best posts for a question, each with its best sections. */
@@ -51,7 +60,9 @@ export class Search {
       if (hit.parts.length < each) hit.parts.push(this.parts.get(row.id)[row.n]);
       found.set(row.id, hit);
     }
-    return [...found.values()].slice(0, limit);
+    const words = wordsOf(query);
+    for (const hit of found.values()) hit.rank *= 1 + 4 * Math.max(...[hit.post.title, ...hit.post.asks].map((ask) => alike(words, wordsOf(ask)) ** 2));
+    return [...found.values()].sort((a, b) => a.rank - b.rank).slice(0, limit); // bm25: lower is better
   }
 
   close() { this.db.close(); }

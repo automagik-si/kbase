@@ -23,6 +23,7 @@ const tags = ['p', 'h2', 'h3', 'h4', 'a', 'strong', 'em', 's', 'ul', 'ol', 'li',
 export function render(source, file = 'x/x.md', { ids = true } = {}) {
   const md = new MarkdownIt({ html: false, linkify: false, typographer: false });
   const used = new Set();
+  const next = new Map(); // the next number to try for a repeated heading, so many of them stay cheap
   md.renderer.rules.heading_open = (tokens, index, options, _env, self) => {
     const token = tokens[index];
     const depth = Math.min(4, Math.max(2, Number(token.tag.slice(1))));
@@ -30,7 +31,7 @@ export function render(source, file = 'x/x.md', { ids = true } = {}) {
     if (ids) {
       const base = slugify(tokens[index + 1].content);
       let id = base;
-      for (let n = 2; used.has(id); n++) id = `${base}-${n}`;
+      for (let n = next.get(base) || 2; used.has(id); next.set(base, n)) id = `${base}-${n++}`;
       used.add(id);
       token.attrSet('id', id);
     }
@@ -59,6 +60,19 @@ export function render(source, file = 'x/x.md', { ids = true } = {}) {
   });
 }
 
+const CODE = /(```[\s\S]*?(?:```|$)|`[^`\n]*`)/;
+
+/** An answer with each [n] made a link to its post, and the numbers it used. Code keeps its brackets. */
+export function cite(text, ids) {
+  const used = new Set();
+  const linked = text.split(CODE).map((part, index) => (index % 2 ? part : part.replace(/\[(\d{1,2})\](?!\()/g, (_, n) => {
+    if (!ids[n - 1]) return '';
+    used.add(Number(n));
+    return `[${n}](/${ids[n - 1]})`;
+  }))).join('');
+  return { linked, used: [...used] };
+}
+
 /** The part of a post shown in the feed: the opening line and the first thing that teaches (steps, code, a table). */
 export function preview(body, limit = 900) {
   const blocks = body.trim().split(/\n(?=\n)/).map((block) => block.trim()).filter(Boolean);
@@ -78,6 +92,6 @@ export function preview(body, limit = 900) {
     size += block.length;
     if (out.length >= 5) break;
   }
-  while (out.length && /^#{1,6} /.test(out.at(-1))) out.pop();
+  while (out.length > 1 && /^#{1,6} |:$/.test(out.at(-1))) out.pop(); // nothing that only announces what follows
   return { text: out.join('\n\n'), more: out.length < whole.length };
 }

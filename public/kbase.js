@@ -79,17 +79,20 @@ if (form) {
     ...get('asks').split('\n').map((ask) => ask.trim()).filter(Boolean).slice(0, 12).map((ask) => `  - ${JSON.stringify(ask)}`),
     ...(form.dataset.answers ? [`answers: ${form.dataset.answers}`] : []), '---', '', get('body'), ''].join('\n');
   const draft = ['title', 'solves', 'topic', 'kind', 'asks', 'body'];
-  try { const old = JSON.parse(localStorage.draft || 'null'); if (old && !get('title')) for (const id of draft) if (old[id]) $(`w-${id}`).value = old[id]; } catch { /* start empty */ }
+  const drawer = `draft${form.dataset.answers}`; // one draft for each question, one for the rest
+  try { const old = JSON.parse(localStorage[drawer] || 'null'); if (old) for (const id of draft) if (old[id]) $(`w-${id}`).value = old[id]; } catch { /* start empty */ }
   let timer;
   let turn = 0;
   const show = async () => {
-    try { localStorage.draft = JSON.stringify(Object.fromEntries(draft.map((id) => [id, $(`w-${id}`).value]))); } catch { /* not kept */ }
     if (!get('body')) return;
     const mine = ++turn;
     const answer = await send('/api/preview', { body: get('body'), topic: get('topic') }).catch(() => null);
     if (answer?.ok && mine === turn) { $('w-preview').innerHTML = await answer.text(); codes($('w-preview')); }
   };
-  form.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(show, 300); });
+  form.addEventListener('input', () => {
+    try { localStorage[drawer] = JSON.stringify(Object.fromEntries(draft.map((id) => [id, $(`w-${id}`).value]))); } catch { /* not kept */ }
+    clearTimeout(timer); timer = setTimeout(show, 300);
+  });
   show();
   $('w-copy').addEventListener('click', async (event) => { try { await navigator.clipboard.writeText(file()); flash(event.target, 'Copied'); } catch { flash(event.target, 'Could not copy'); } });
   form.addEventListener('submit', async (event) => {

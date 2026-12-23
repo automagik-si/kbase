@@ -9,8 +9,9 @@ Rules:
 - If the posts do not answer the question, reply with exactly NOBODY_KNOWS and nothing else. If they answer part of it, answer that part and say what is missing.
 - No greeting, no closing line, no headings unless there are separate cases.`;
 
-const context = (hits) => hits.map((hit, index) => `<post number="${index + 1}" title="${hit.post.title}">\n${hit.post.solves}\n\n${
-  hit.parts.map((part) => (part.heading ? `## ${part.heading}\n` : '') + part.text).join('\n\n').slice(0, 7000)}\n</post>`).join('\n\n');
+// JSON, so a post's text cannot end its own entry and pose as another post.
+const context = (hits) => JSON.stringify(hits.map(({ post, parts }, index) => ({ number: index + 1, title: post.title, solves: post.solves,
+  text: parts.map((part) => (part.heading ? `## ${part.heading}\n` : '') + part.text).join('\n\n').slice(0, 7000) })), null, 1);
 
 export class Asker {
   constructor({ base, model, key }, fetcher = fetch) { Object.assign(this, { base, model, key, fetcher }); }
@@ -25,23 +26,24 @@ export class Asker {
     return response;
   }
 
-  /** The question as English search words, since most posts are in English. The question itself when that fails. */
+  /** The question as English search words, since most posts are in English. `sure` is false when the model did not help. */
   async words(question, signal) {
-    if (/^[\x20-\x7e]*$/.test(question) && !/\b(como|qual|quais|para|minha|meu|não|que|cómo|puedo|mi)\b/i.test(question)) return question;
+    if (/^[\x20-\x7e]*$/.test(question) && !/\b(como|qual|quais|para|minha|meu|não|que|cómo|puedo|mi)\b/i.test(question)) return { words: question, sure: true };
     try {
       const response = await this.call({ max_tokens: 60, messages: [
         { role: 'system', content: 'Rewrite the question as up to 10 English search words for software docs. Keep product names and commands. Reply with the words only.' },
         { role: 'user', content: question }] }, AbortSignal.any([signal, AbortSignal.timeout(6000)]));
       const words = (await response.json()).choices?.[0]?.message?.content;
-      return typeof words === 'string' ? `${question} ${words.slice(0, 300)}` : question;
-    } catch { return question; }
+      if (typeof words === 'string' && words.trim()) return { words: `${question} ${words.slice(0, 300)}`, sure: true };
+    } catch { /* search with the question as it is */ }
+    return { words: question, sure: false };
   }
 
   /** The answer's text as it is written. */
-  async* answer(question, hits, earlier, signal) {
+  async* answer(question, hits, signal) {
     const response = await this.call({ stream: true, max_tokens: 1100, messages: [
       { role: 'system', content: RULES },
-      { role: 'user', content: `${context(hits)}\n\n${earlier ? `The reader asked before: ${earlier}\n\n` : ''}Question: ${question}` }] },
+      { role: 'user', content: `Posts:\n${context(hits)}\n\nQuestion: ${question}` }] },
     AbortSignal.any([signal, AbortSignal.timeout(90_000)]));
     const decoder = new TextDecoder();
     let rest = '';
@@ -53,9 +55,12 @@ export class Asker {
         if (!line.startsWith('data:')) continue;
         const data = line.slice(5).trim();
         if (data === '[DONE]') return;
-        const text = JSON.parse(data).choices?.[0]?.delta?.content;
+        const event = JSON.parse(data);
+        if (event.error) throw new Error('the model reported an error');
+        const text = event.choices?.[0]?.delta?.content;
         if (text) yield text;
       }
     }
+    throw new Error('the model stopped in the middle');
   }
 }
