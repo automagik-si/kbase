@@ -8,7 +8,7 @@ asks:
   - "Does Genie run a background service?"
   - "Which coding agents work with Genie?"
   - "O que é o Genie e para que serve?"
-checked: "2026-12-23 against genie's code at 24c9930dc"
+checked: "2026-12-25 against genie's code at d7a18af0e"
 from: "https://docs.automagik.dev/genie/index"
 was: ["genie/index"]
 ---
@@ -20,7 +20,7 @@ Bigger work takes more steps:
 
 1. `brainstorm` settles the idea into a `DESIGN.md`.
 2. `wish` writes a `WISH.md` plan.
-3. `work` builds the approved plan.
+3. `wish` builds the approved plan.
 4. `review` checks it, and `fix` repairs what blocks it.
 
 Each review is done by an agent that did not write the work.

@@ -8,7 +8,7 @@ asks:
   - "My task is too big for /wish"
   - "genie wish lint fails on my plan"
   - "Como criar um plano para uma tarefa grande?"
-checked: "2026-12-23 against genie's code at 24c9930dc"
+checked: "2026-12-25 against genie's code at d7a18af0e"
 from: "https://docs.automagik.dev/genie/skills/wish"
 ---
 Ask `wish` for a plan:
@@ -34,6 +34,6 @@ genie task create --title "Token issue" --wish token-auth --group token-issue
 genie board --wish token-auth
 ```
 
-Then [build it with `work`](run-an-approved-plan.md). The skill does the steps for you. The commands show what to check.
+Then [run `wish` again to build it](run-an-approved-plan.md). The skill does the steps for you. The commands show what to check.
 
 If open decisions keep you from writing testable criteria, [brainstorm](turn-an-idea-into-a-design.md) first.

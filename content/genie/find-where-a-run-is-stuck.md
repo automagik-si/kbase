@@ -7,7 +7,7 @@ asks:
   - "How do I see which tasks are blocked?"
   - "genie run stopped making progress"
   - "Como descubro onde o agente travou?"
-checked: "2026-12-23 against genie's code at 24c9930dc"
+checked: "2026-12-25 against genie's code at d7a18af0e"
 from: "https://docs.automagik.dev/genie/hacks"
 was: ["genie/hacks", "genie/test-a-microagent-prompt"]
 ---
@@ -27,6 +27,6 @@ genie board --wish my-wish
 genie task export > genie-state.json
 ```
 
-If the cause is still unclear, ask your agent to run `/report`. It investigates without editing source code, and opens a GitHub issue only if you ask.
+If the cause is still unclear, ask your agent to run `/fix` and to find the cause only. It then investigates without editing source code, and opens a GitHub issue only if you ask.
 
 Before you take over an `in_progress` card, confirm that its worker is gone. Time alone proves nothing. Then run `genie task release <task-id>`. Do not use `genie task done` to get unstuck: it says the work was done and reviewed.

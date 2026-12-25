@@ -8,7 +8,7 @@ asks:
   - "How do I continue a brainstorm from yesterday?"
   - "How does /brainstorm work?"
   - "Como planejar uma ideia antes de codar?"
-checked: "2026-12-23 against genie's code at 24c9930dc"
+checked: "2026-12-25 against genie's code at d7a18af0e"
 from: "https://docs.automagik.dev/genie/skills/brainstorm"
 was: ["genie/skills/brainstorm"]
 ---
@@ -33,7 +33,7 @@ If you edit `DESIGN.md` after the review, the approval no longer matches and it 
 
 If you stop a brainstorm, that slug stays stopped. Start again under a new name.
 
-If the decisions are already made, skip this and use `wish`. If something is broken and you do not know why, use `report`.
+If the decisions are already made, skip this and use `wish`. If something is broken and you do not know why, use `fix`.
 
 ## What each run ends with
 

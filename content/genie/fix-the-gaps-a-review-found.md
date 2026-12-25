@@ -7,7 +7,7 @@ asks:
   - "The agent keeps trying the same fix again"
   - "How many repair attempts does genie make?"
   - "O que fazer quando o review volta FIX-FIRST?"
-checked: "2026-12-23 against genie's code at 24c9930dc"
+checked: "2026-12-25 against genie's code at d7a18af0e"
 from: "https://docs.automagik.dev/genie/skills/fix"
 was: ["genie/skills/fix"]
 ---
@@ -35,4 +35,4 @@ When it stalls, it names the cause:
 
 `fix` does not take MEDIUM or LOW findings. Send those to `deslop`, or accept them.
 
-You do not need to run it inside `work` or `/wish`. Both repair on their own.
+You do not need to run it inside `/wish`. It repairs on its own.

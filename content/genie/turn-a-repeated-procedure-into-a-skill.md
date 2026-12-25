@@ -33,5 +33,3 @@ EOF
 Then run `/reset-dev` in Claude Code, or `$reset-dev` in Codex. Change the commands to yours.
 
 The `description` is what your agent reads to decide when to use it, so say what it does.
-
-When a procedure needs no input from you in the middle, ask `/workfly` to turn it into a saved workflow.
