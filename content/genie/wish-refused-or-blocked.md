@@ -8,7 +8,7 @@ asks:
   - "files over the maximum 25"
   - "wish says base branch main is rejected"
   - "O /wish recusou minha tarefa, o que eu faço?"
-checked: "2026-12-23 against genie's code at 24c9930dc"
+checked: "2026-12-25 against genie's code at d7a18af0e"
 from: "https://docs.automagik.dev/genie/skills/wish"
 ---
 Read the state and reason in the report.
@@ -19,7 +19,7 @@ Read the state and reason in the report.
 |---|---|---|
 | `plan` | More than 25 files or 2000 inserted lines estimated, or the change touches a protected area | [Write a plan](plan-work-bigger-than-one-task.md) |
 | `brainstorm` | A product decision is open, or a linked design is not approved | [Settle the design](turn-an-idea-into-a-design.md) |
-| `report` | The cause is unknown | Run `/report` first |
+| `report` | The cause is unknown | Run `/fix` first. It finds the cause |
 
 Protected areas include CI workflows, git and agent hooks, agent settings, `package.json` scripts, Makefile and similar task files, release scripts, and authentication, secrets or permissions.
 

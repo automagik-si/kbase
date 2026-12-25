@@ -8,13 +8,13 @@ asks:
   - "A task is stuck in_progress after the agent crashed"
   - "How do I move my genie board to another machine?"
   - "O agente esqueceu o plano, como retomar?"
-checked: "2026-12-23 against genie's code at 24c9930dc"
+checked: "2026-12-25 against genie's code at d7a18af0e"
 from: "https://docs.automagik.dev/genie/skills/work"
 ---
 Keep the plan in a file, not in the chat, then point the new session at it.
 
 ```text
-/work token-auth
+/wish token-auth
 ```
 
 This reads `.genie/wishes/token-auth/WISH.md` again and resumes an `IN_PROGRESS` wish. If you do not remember the name, use `/genie`: it looks for related wishes and brainstorms before it starts a new plan.

@@ -7,7 +7,7 @@ asks:
   - "genie update --rollback does nothing"
   - "How do I install a specific genie version?"
   - "Como voltar para uma versão anterior do Genie?"
-checked: "2026-12-23 against genie's code at 24c9930dc"
+checked: "2026-12-25 against genie's code at d7a18af0e"
 from: "https://docs.automagik.dev/genie/installation"
 ---
 Run the installer with the version you want, without the leading `v`:
@@ -16,7 +16,11 @@ Run the installer with the version you want, without the leading `v`:
 curl -fsSL https://raw.githubusercontent.com/automagik-si/genie/main/install.sh | GENIE_VERSION=X.Y.Z bash
 ```
 
-Then run `genie doctor`.
+Then run `genie doctor` and restart your agent session. The skills and saved workflows of that version come back with it, and your task cards stay.
+
+For example, `6.261223.2` is the last stable version with the skills `work`, `report`, `docs` and `refine`.
+
+The next `genie update` takes you forward again. Do not run it while you want to stay.
 
 `genie update --rollback` changes nothing. It only prints this command.
 
