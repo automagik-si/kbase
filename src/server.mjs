@@ -25,6 +25,32 @@ const SAFE = {
   'permissions-policy': 'camera=(), microphone=(), geolocation=()',
 };
 
+// The first docs site also had files. Each old address goes to the file that replaces it here, or to the old page
+// that showed it, which `was` then sends on to today's post.
+const OLD_FILES = [
+  [/^\/index(\.md)?$/, '/'],
+  [/^\/docs\.zip$/, '/llms.txt'],
+  [/^\/sitemap\.xml$/, '/sitemap.txt'],
+  [/^\/favicon\.(ico|svg)$/, '/brand/favicon/favicon.$1'],
+  [/^\/favicon\.png$/, '/brand/favicon/favicon-48.png'],
+  [/^\/apple-touch-icon\.png$/, '/brand/favicon/apple-touch-icon.png'],
+  [/^\/brand\/icon-512\.png$/, '/brand/favicon/icon-512.png'],
+  [/^\/brand\/genie-logo\.png$/, '/genie.webp'],
+  [/^\/brand\/((automagik|genie|omni)-lockup-three-colours-cream-header\.svg)$/, '/brand/logo/lockups/$1'],
+  [/^\/brand\/arca-icon(-small)?-(ink|ivory)\.svg$/, '/arca'],
+  [/^\/logo\/dark\.svg$/, '/brand/logo/lockups/automagik-lockup-three-colours-cream.svg'],
+  [/^\/logo\/light\.svg$/, '/brand/logo/lockups/automagik-lockup-three-colours-ink.svg'],
+  [/^\/fonts\/(fredoka-latin\.woff2|OFL-Fredoka\.txt)$/, '/brand/fonts/$1'],
+  [/^\/genie\/videos\/genie-loop\.(mp4|jpg)$/, '/genie'],
+  [/^\/genie\/videos\/quickstart-wish\.(mp4|jpg)$/, '/genie/quickstart'],
+  [/^\/genie\/videos\/sop-(brainstorm|council|fix|review|wish|work)\.(mp4|jpg)$/, '/genie/skills/$1'],
+  [/^\/captures\/genie\/(brainstorm|council|fix|review|wish|work)\.capture\.txt$/, '/genie/skills/$1'],
+  [/^\/genie\/images\/skills\/[a-z-]+\.svg$/, '/genie/skills'],
+  [/^\/genie-hero\/(face\.png|face-points\.json|lamp\.png)$/, '/genie'],
+  [/^\/pet\/spritesheet\.webp$/, '/genie'],
+  [/^\/fonts\/(geist|jetbrains-mono)-latin\.woff2$/, '/'],
+];
+
 export class Site {
   constructor(config, { asker = new Asker(config.llm), questions = new Questions(config.repo), store = new Store(config.data) } = {}) {
     Object.assign(this, { config, asker, questions, store, source: new Source(config), corpus: null, helped: store.helped(),
@@ -119,6 +145,8 @@ export class Site {
     if (path.startsWith('/avatar/')) return this.avatar(request, response, path.slice(8));
     if (/^\/(t\/)?mikro(\/|$)/.test(path)) return this.send(response, 302, TYPES['.txt'], '', { location: '/' }); // mikro is archived: its old addresses go to the start
     if (path === '/llms-full.txt') return this.send(response, 301, TYPES['.txt'], '', { location: '/llms.txt' }); // the first docs site had one
+    const stood = OLD_FILES.find(([old]) => old.test(path));
+    if (stood) return this.send(response, 302, TYPES['.txt'], '', { location: path.replace(...stood) });
     const raw = path.endsWith('.md') && this.corpus.moved.get(path.slice(1, -3)); // its Markdown addresses go to the new Markdown
     if (raw && !this.corpus.byId.has(path.slice(1, -3))) return this.send(response, 301, TYPES['.txt'], '', { location: `/${raw}.md` });
 
