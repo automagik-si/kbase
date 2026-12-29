@@ -190,6 +190,10 @@ test('old addresses move, unknown ones say so, and files stay inside', async () 
     const gone = await fetch(base + path, { redirect: 'manual' });
     assert.deepEqual([gone.status, gone.headers.get('location')], [302, '/'], path);
   }
+  for (const [from, to] of [['/docs.zip', '/llms.txt'], ['/favicon.ico', '/brand/favicon/favicon.ico'], ['/logo/dark.svg', '/brand/logo/lockups/automagik-lockup-three-colours-cream.svg'], ['/genie/videos/sop-wish.mp4', '/genie/skills/wish'], ['/captures/genie/fix.capture.txt', '/genie/skills/fix']]) {
+    const sent = await fetch(base + from, { redirect: 'manual' });
+    assert.deepEqual([sent.status, sent.headers.get('location')], [302, to], from);
+  }
   for (const path of ['/brand/..%2f..%2fpackage.json', '/%', '/fonts/../../package.json', '/omni/img/../../topics.json']) assert.equal((await fetch(base + path)).status, 404, path);
   assert.match(await (await fetch(`${base}/omni/reconnect.md`)).text(), /^---\ntitle/);
   const shown = await (await fetch(`${base}/omni/reconnect`)).text();
