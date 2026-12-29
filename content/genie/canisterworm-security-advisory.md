@@ -13,6 +13,8 @@ was: ["genie/incident-response/canisterworm"]
 ---
 In English: [check whether you were affected](check-if-canisterworm-affected-you.md), then [clean up in order](clean-up-after-canisterworm.md). Below is the advisory as published, in Portuguese, followed by the operator playbook in English. Added on 2026-12-23: the Aegis repository it names in sections 4.3 and 5.6 is now archived.
 
+Contacts, in English or Portuguese: `dpo@namastex.ai` for privacy and data protection (LGPD), `privacidade@namastex.ai` to report an incident or a security problem, or to ask for help cleaning up. Please do not report an open security problem in a public issue.
+
 ---
 
 > **Publicado por:** Namastex Labs Serviços em Tecnologia Ltda — CNPJ 46.156.854/0001-62
@@ -20,10 +22,6 @@ In English: [check whether you were affected](check-if-canisterworm-affected-you
 > **Versão:** 1.0 · 2026-04-23
 >
 > **Classificação:** Público — distribuição livre para quem tenha instalado qualquer versão afetada
->
-> **Páginas relacionadas:** [automagik.dev/security](https://automagik.dev/security) (EN) · [automagik.dev/seguranca](https://automagik.dev/seguranca) (PT)
->
-> **Cópia canônica pública:** [CanisterWorm](/genie/incident-response/canisterworm)
 
 ---
 
@@ -63,7 +61,7 @@ O caminho preferencial agora é começar com `genie sec scan`. Os checks manuais
 | `@automagik/genie` | `4.260422.4` ou posterior |
 | `pgserve` | `1.1.10` |
 
-> ⚠️ A distribuição via `npmjs.com` foi descontinuada após este incidente. Pacotes Namastex agora são shipados via [Aegis](https://github.com/automagik-dev/aegis) — GitHub Releases assinados com cosign keyless (OIDC) + atestação SLSA L3 de proveniência. Veja §5.6 para o trust model completo e §4.3 para o caminho de install.
+> ⚠️ A distribuição via `npmjs.com` foi descontinuada após este incidente. Pacotes Namastex agora são shipados via [Aegis](https://github.com/automagik-si/aegis) — GitHub Releases assinados com cosign keyless (OIDC) + atestação SLSA L3 de proveniência. Veja §5.6 para o trust model completo e §4.3 para o caminho de install.
 
 ### 1.4 O que o malware coleta
 
@@ -284,11 +282,13 @@ Nenhuma saída = limpo.
 
 ### 4.3 Remediar via Aegis
 
-A remediação de hosts afetados é tratada pela [Aegis](https://github.com/automagik-dev/aegis) — read-only scanner + auditable remediator, derivado de `@automagik/genie sec` após este incidente. Veja §5.6 para o trust model.
+A remediação de hosts afetados é tratada pela [Aegis](https://github.com/automagik-si/aegis) — read-only scanner + auditable remediator, derivado de `@automagik/genie sec` após este incidente. Veja §5.6 para o trust model.
+
+> **Nota de 2026-12-29:** a Aegis foi arquivada e o instalador não existe mais (o endereço responde 404). Os comandos abaixo ficam só como registro. Limpe o host pelos passos manuais desta seção, ou siga [clean up in order](clean-up-after-canisterworm.md), em inglês.
 
 ```bash
 # 1. Instale a Aegis (o instalador verifica cosign + SLSA L3 antes de tocar qualquer arquivo)
-curl -fsSL https://raw.githubusercontent.com/automagik-dev/aegis/main/install.sh | bash
+# (não existe mais) curl -fsSL https://raw.githubusercontent.com/automagik-dev/aegis/main/install.sh | bash
 
 # 2. Confirme que o binário instalado é genuíno antes de confiar nele
 aegis verify-install
@@ -496,11 +496,11 @@ A resposta a este incidente levou a três mudanças estruturais na nossa postura
 
 **Trust-level — saída da rede pública npm.** O vetor primário deste incidente foi o próprio `npmjs.com`: tokens de publish com escopo amplo, sem verificação de identidade do publisher no install-time, propagação self-spread via dependências. Concluímos que registries com publish-by-token não são uma base de trust segura para shipping de software crítico. Por isso, os pacotes `@automagik/genie` e `pgserve` foram movidos para distribuição própria. Agora usamos GitHub Releases assinados, sem dependência do registro npm para o caminho default de install.
 
-**Distribution-level — Aegis ([automagik-dev/aegis](https://github.com/automagik-dev/aegis)).** Novo módulo do bundle Automagik, derivado de `@automagik/genie sec`, dedicado a shipping seguro de AI. Cada release é assinada com cosign keyless (OIDC via GitHub Actions) e atestada com SLSA L3 provenance. O instalador (`curl -fsSL .../install.sh | bash`) verifica assinatura e proveniência antes de tocar qualquer arquivo. `~/.npmrc` do usuário nunca é tocado. Verificação em runtime via `aegis verify-install`.
+**Distribution-level — Aegis ([automagik-si/aegis](https://github.com/automagik-si/aegis)).** Novo módulo do bundle Automagik, derivado de `@automagik/genie sec`, dedicado a shipping seguro de AI. Cada release é assinada com cosign keyless (OIDC via GitHub Actions) e atestada com SLSA L3 provenance. O instalador (`curl -fsSL .../install.sh | bash`) verifica assinatura e proveniência antes de tocar qualquer arquivo. `~/.npmrc` do usuário nunca é tocado. Verificação em runtime via `aegis verify-install`.
 
 **Host-level — `aegis scan`.** Scanner read-only que roda em workspaces de desenvolvimento e em CI antes de operações sensíveis. Detecta versões comprometidas instaladas/cacheadas, payloads conhecidos, persistência (`pgmon.service`, `.pth`), conexões a C2 conhecido, e enumera material local em risco. Roda como gate contínuo, não só em resposta a incidente.
 
-Aegis evolui em ciclos curtos. Phase 2 (`@automagik/aegis-signatures`) traz definições de incidentes adicionais via package separado com release cadence independente — operadores rodam `aegis signatures update` em cron, novas worm definitions chegam em minutos. Detalhes técnicos completos: [github.com/automagik-dev/aegis](https://github.com/automagik-dev/aegis).
+Aegis evolui em ciclos curtos. Phase 2 (`@automagik/aegis-signatures`) traz definições de incidentes adicionais via package separado com release cadence independente — operadores rodam `aegis signatures update` em cron, novas worm definitions chegam em minutos. Detalhes técnicos completos: [github.com/automagik-si/aegis](https://github.com/automagik-si/aegis).
 
 ---
 
