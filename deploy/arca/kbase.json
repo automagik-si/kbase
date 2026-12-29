@@ -5,7 +5,7 @@
   "runtime": "firecracker",
   "firecracker": { "role": "app", "uid": 10001, "gid": 10001 },
   "image": "ghcr.io/automagik-si/kbase",
-  "digest": "sha256:57d13217298665eb6377c4a602e285d957f782e79c50bc929fce9be8d8608d46",
+  "digest": "sha256:f4b7320fb6869dfad260fb49ece2e426982b93d90f6c3120b2d2328ef12bf0c4",
   "entrypoint": ["/usr/local/bin/node", "--disable-warning=ExperimentalWarning", "/app/src/server.mjs"],
   "env": { "NODE_ENV": "production", "PORT": "8080", "KBASE_DATA": "/data", "KBASE_ORIGIN": "https://docs.automagik.si" },
   "secrets": ["LLM_API_KEY"],
