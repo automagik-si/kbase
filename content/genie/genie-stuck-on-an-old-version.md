@@ -25,8 +25,8 @@ curl -fsSL https://raw.githubusercontent.com/automagik-si/genie/dev/install.sh |
 
 You are affected if `genie --version` prints `6.261108.1` or lower on stable, or `6.261109.9` or lower on dev.
 
-A newer Genie that is still older than `6.261226.1` updates in two steps. Run `genie update` a second time to reach the latest release. Later versions need one.
-
 Why: the repository moved from `automagik-dev/genie` to `automagik-si/genie`. Releases are signed with the repository name, and older binaries accept only the old one. They read a channel file that no longer changes. Your installed Genie keeps working. It only stops getting updates.
+
+A newer Genie that is still older than `6.261226.1` is not stuck, but needs two updates: it reads only the retired `main` branch, and the version it finds there also reads `dev`. Run `genie update` twice.
 
 If you installed skills with `npx skills add automagik-dev/genie`, they still update. To move them to the new name, run `npx skills add automagik-si/genie -g` once. For a project install, leave out `-g` and run it in that project.

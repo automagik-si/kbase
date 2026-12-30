@@ -28,3 +28,4 @@ The installer takes versions from `5.260901.1` up to major 6, with the same sign
 
 - Below `5.260920.1`, it cannot open a task database that a newer Genie has used.
 - Below `6.261111.2`, `genie update` cannot reach current releases. To move forward again, run the installer without `GENIE_VERSION`.
+- Below `6.261226.1`, moving forward to the latest release takes two runs of `genie update`.

@@ -18,6 +18,8 @@ genie update
 
 It asks before it changes versions, verifies the signed release, swaps the binary and reinstalls the skills and saved workflows from that release. Add `-y` to skip the question. Then run `genie doctor` and restart your agent session.
 
+From a version older than `6.261226.1`, run `genie update` twice to reach the latest release.
+
 Channels:
 
 ```bash
