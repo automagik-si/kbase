@@ -13,7 +13,7 @@ from: "https://docs.automagik.dev/genie/installation"
 To install only the binary:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/automagik-si/genie/main/install.sh | bash -s -- --integrations none
+curl -fsSL https://raw.githubusercontent.com/automagik-si/genie/dev/install.sh | bash -s -- --integrations none
 ```
 
 `genie install` reports `skills: skipped (consent: none)`.

@@ -15,7 +15,7 @@ was: ["genie/installation"]
 Run:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/automagik-si/genie/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/automagik-si/genie/dev/install.sh | bash
 ```
 
 It runs on Linux (x64 and arm64) and Apple Silicon Macs. Intel Macs are not supported. On Windows, use WSL.

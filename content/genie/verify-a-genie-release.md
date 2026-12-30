@@ -32,9 +32,11 @@ With `--local`, keep the `.tar.gz.bundle` and `.tar.gz.intoto.jsonl` files besid
 A good run on one file ends like this:
 
 ```text
-OK: genie-<version>-<platform>.tar.gz is cosign-signed AND SLSA-attested by automagik-si/genie (repository id 1030039430)
+OK: genie-<version>-<platform>.tar.gz is cosign-signed AND SLSA-attested by automagik-si/genie from dev (repository id 1030039430)
 OK: verified 1 tarball(s) for automagik-si/genie
 ```
+
+Releases signed before Genie retired its `main` branch, like `v6.261222.2`, say `from main`.
 
 | Exit code | Meaning |
 |---|---|
