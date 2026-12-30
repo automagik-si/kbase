@@ -13,7 +13,7 @@ from: "https://docs.automagik.dev/genie/installation"
 Run the installer with the version you want, without the leading `v`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/automagik-si/genie/main/install.sh | GENIE_VERSION=X.Y.Z bash
+curl -fsSL https://raw.githubusercontent.com/automagik-si/genie/dev/install.sh | GENIE_VERSION=X.Y.Z bash
 ```
 
 Then run `genie doctor` and restart your agent session. The skills and saved workflows of that version come back with it, and your task cards stay.

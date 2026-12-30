@@ -12,7 +12,7 @@ checked: "2026-12-23 against genie's code at 24c9930dc"
 Run the installer. It recovers using the release it downloads:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/automagik-si/genie/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/automagik-si/genie/dev/install.sh | bash
 ```
 
 On the dev channel, put `GENIE_CHANNEL=dev` before `bash`, or you move to stable.

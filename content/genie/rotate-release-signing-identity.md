@@ -25,7 +25,7 @@ scripts/check-fingerprint-pinning.sh
 3. Find every copy and change all of them in one pull request.
 
 ```bash
-git grep -n 'sign-attest.*@refs/heads/main'
+git grep -n 'sign-attest.*@refs/heads/'
 ```
 
 That includes `SECURITY.md`, `.well-known/security.txt`, the issue template, `.github/cosign.pub`, `scripts/verify-release.sh`, `install.sh`, `src/genie-commands/update.ts`, `scripts/reconcile-release-assets.sh` and `.github/workflows/release-publish.yml`.

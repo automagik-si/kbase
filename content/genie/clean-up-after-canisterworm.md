@@ -54,4 +54,4 @@ Then run the cache checks from [the detection post](check-if-canisterworm-affect
 
 The advisory of 2026-04-23 also points to [Aegis](https://github.com/automagik-dev/aegis), a separate scanner and remediation tool. It is not part of Genie, and on 2026-12-23 its repository was archived.
 
-For help, write to the security email in [`SECURITY.md`](https://github.com/automagik-si/genie/blob/main/SECURITY.md).
+For help, write to the security email in [`SECURITY.md`](https://github.com/automagik-si/genie/blob/dev/SECURITY.md).

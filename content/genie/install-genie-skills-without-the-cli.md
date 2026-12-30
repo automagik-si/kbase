@@ -20,4 +20,4 @@ It asks which skills and which agents to install. You can answer with `--skill` 
 - `-g` installs for your user. Without it, the skills are written into the current folder.
 - Do not use `--all`. It creates a folder for every agent skills.sh knows, including ones you never installed.
 
-This command installs the repository's `main` branch, not a release, even if you add `@<ref>`. It can differ from your `genie` version. When you have the CLI, `genie update` installs the skills that shipped with your release.
+This command installs the repository's default branch, `dev`, not a release, even if you add `@<ref>`. It can differ from your `genie` version. When you have the CLI, `genie update` installs the skills that shipped with your release.

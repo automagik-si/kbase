@@ -14,16 +14,18 @@ was: ["genie/incident-response/repository-rename"]
 Run the installer once. It moves you to current releases:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/automagik-si/genie/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/automagik-si/genie/dev/install.sh | bash
 ```
 
 On the dev channel, keep your channel:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/automagik-si/genie/main/install.sh | GENIE_CHANNEL=dev bash
+curl -fsSL https://raw.githubusercontent.com/automagik-si/genie/dev/install.sh | GENIE_CHANNEL=dev bash
 ```
 
 You are affected if `genie --version` prints `6.261108.1` or lower on stable, or `6.261109.9` or lower on dev.
+
+A newer Genie that is still older than `6.261226.1` updates in two steps. Run `genie update` a second time to reach the latest release. Later versions need one.
 
 Why: the repository moved from `automagik-dev/genie` to `automagik-si/genie`. Releases are signed with the repository name, and older binaries accept only the old one. They read a channel file that no longer changes. Your installed Genie keeps working. It only stops getting updates.
 
